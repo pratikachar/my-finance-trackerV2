@@ -4,15 +4,36 @@
 
 ```
 fintrack/
-├── index5.html            # Main app v5 (stable)
-├── index6.html            # Main app v6 (dark mode, undo, tags, recurring)
-├── index7.html            # Main app v7 (FINAL mobile-first feature-complete build)
+├── index7.html            # GENERATED fast build (do not hand-edit) — ship this
+├── src/app.jsx            # App source (all UI/logic) — edit this
+├── src/index.template.html# HTML shell (head/styles/splash) with build placeholders
+├── build.mjs              # Precompiles src/app.jsx → index7.html (inlines React)
+├── vendor/                # React 18.2 + ReactDOM UMD production builds (offline, no CDN)
+├── package.json           # devDeps (@babel/core, @babel/preset-react) + build scripts
+├── index5.html            # Main app v5 (stable, old runtime-Babel build)
+├── index6.html            # Main app v6 (old runtime-Babel build)
 ├── test-react.html        # Minimal React CDN test
 └── progress.md            # This file
 ```
 
-> **index7.html is the final, feature-complete build** intended for wrapping into an Android APK (web-to-app).
-> All new work goes here. index5/index6 kept as stable references.
+> **Workflow (important):** edit **`src/app.jsx`** (or `src/index.template.html`), then run
+> `npm run build` (or `npm run watch` while editing). This rewrites **`index7.html`**, which is
+> the single self-contained file to wrap into an APK / upload. Never edit `index7.html` directly.
+
+### Why the build step exists (startup performance)
+- Old v7 loaded React + ReactDOM + **Babel-standalone (2.9 MB)** from cdnjs and transpiled
+  the 163 KB JSX **in the browser on every launch**. Measured: DOMContentLoaded ≈ **3.7 s**
+  (Babel transform alone ≈ 3.5 s; first render at ≈ 4.0 s on a desktop).
+- New build precompiles JSX with `@babel/core` (classic runtime), inlines React + ReactDOM
+  from `vendor/`, and removes Babel entirely. Measured: DOMContentLoaded ≈ **0.13 s**,
+  first contentful paint ≈ **0.19 s**, **0 network requests** (works fully offline).
+- `index7.html` is now ~295 KB (was ~170 KB, but previously pulled ~3 MB of scripts).
+
+### Rebuild commands
+- `npm install` (once) — installs Babel devDependencies
+- `npm run build` — regenerate `index7.html`
+- `npm run watch` — rebuild on save of `src/app.jsx` / `src/index.template.html`
+
 
 ## Data & Storage
 - Entries/budgets/goals: localStorage key `fintrack_v6`
@@ -79,6 +100,49 @@ Dashboard · Tracker · Analytics · Budget · Goals · Loans · NW · Invest ·
 - `checkAutoPayment` uses `loans`, `netWorthItems`, `saveLoans`, `saveNetWorth`, `calcEMI` — all in App closure or global.
 - Splash overlay shows/hides correctly via `classList.add("hide")`.
 - Braces/parens balanced; no hooks inside render functions; loads as standalone APK via inline manifest.
+
+## 🩹 Latest fixes (index7.html only — Dec 2026)
+
+### 14. Visible Delete button on every transaction row
+- Each row in **Tracker → Entries** now has a red trash icon button (`aria-label="Delete"`) next to the edit button; works for **transfers too** (they only had a `TRF` badge before).
+- Delete goes through `delEntry()` → confirmation dialog ("Delete this transaction?" / "Delete this transfer (both sides)?"). Confirming removes the entry (and both legs for transfers) and saves to localStorage.
+- Existing swipe-to-delete touch gesture kept; the button also clears `swipedId`.
+- Dashboard "Recent Transactions" has no inline delete — it links to Tracker via "View all"; all deletion happens in Tracker.
+
+### 15. Save-form validation with notifications (`saveForm`)
+- **Amount**: empty / non-numeric / ≤ 0 now shows toast `⚠️ Transaction amount must be greater than zero` instead of silently doing nothing (new entries *and* edits).
+- **Date**: empty or invalid date now shows toast `📅 Please enter a valid date` and blocks saving. Previously a cleared date saved a ghost entry that never appeared in any view (month/week/day filters match on `e.date.slice(0,7)`).
+- Added strict global helper `isValidDateStr(s)` (YYYY-MM-DD + real calendar date, rejects `2026-02-31`) and `todayLocal` (local-time today, avoids UTC off-by-one from `toISOString`).
+- **Data repair on load**: entries already saved with a blank/invalid date are re-dated to today so they re-appear in the list, with a one-time toast ("Some entries had no date — set to today…").
+
+### Verified in browser (index7.html)
+- No console errors on load; Babel compiles.
+- Amount 0 → amount toast, modal stays open, nothing saved.
+- Date cleared → date toast, modal stays open, nothing saved.
+- Valid entry → shows in Tracker; trash icon → confirmation → Confirm → row and localStorage removed.
+- Transfer row shows `TRF` + trash icon; layout fits without horizontal overflow.
+
+## ⚡ Startup performance rework (precompiled build)
+- **Root cause:** `babel-standalone` (2.9 MB) was transpiling the 163 KB of JSX in the browser
+  on every launch. Measured marks: Babel script ready at 227 ms, but the app script only
+  started executing at **3.74 s** (≈3.5 s inside Babel). First render ≈4.0 s.
+- **Fix:** `build.mjs` precompiles `src/app.jsx` with `@babel/core` + `@babel/preset-react`
+  (`runtime: "classic"`, compact) and inlines it together with React/ReactDOM (vendored from
+  `vendor/`) into `index7.html`. No CDN, no Babel, no runtime JSX compilation.
+- **Result (same machine, cold reload):** DOMContentLoaded **3743 ms → ~130 ms**,
+  first contentful paint **~520 ms → ~190 ms**, network requests **3 → 0**.
+- Splash now hides immediately on mount (removed the artificial 100 ms delay; fade 0.35 s → 0.2 s).
+- Regression-tested after switching to the compiled build: all 10 tabs render with no console
+  errors; add-entry amount/date validation, save, tracker list, delete + confirmation all work.
+- `index7.html` is now **generated** — edit `src/app.jsx` and run `npm run build`.
+- Existing code/features unchanged; only packaging + splash timing changed.
+- If the Netlify site is used, copy the regenerated `index7.html` over `netlify/index.html`
+  (that folder is an older deployment mirror; left untouched here).
+
+## Next steps (optional)
+- Decide whether Dashboard "Recent Transactions" should also expose inline delete (currently Tracker-only).
+- Add `required`/red-border styling on the Date & Amount inputs for extra visual feedback.
+- Consider replacing `toISOString().slice(0,10)` dates elsewhere (e.g. `openAdd`, recurring generator) with `todayLocal` to avoid UTC date drift late at night in IST.
 
 ## 🔜 Not planned (out of scope for local-only app)
 - Cloud sync / server backend

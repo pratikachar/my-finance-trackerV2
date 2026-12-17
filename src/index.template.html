@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="format-detection" content="telephone=no"/>
+  <title>Personal Finance Tracker</title>
+  <!--INLINE_REACT-->
+  <!--INLINE_REACT_DOM-->
+  
+  <style>
+    :root{--bg:#F8FAFC;--card-bg:#fff;--card-border:#F1F5F9;--text:#111827;--text-sec:#6B7280;--text-mut:#9CA3AF;--input-bg:#fff;--input-border:#E5E7EB;--tab-bg:#F3F4F6;--tab-inactive:#9CA3AF;--header-bg:linear-gradient(135deg,#1e1b4b 0%,#312e81 50%,#4c1d95 100%);--thumb-bg:#8B5CF6;--badge-bg:#F9FAFB;}
+    [data-theme="dark"]{--bg:#0f172a;--card-bg:#1e293b;--card-border:#334155;--text:#f1f5f9;--text-sec:#94a3b8;--text-mut:#64748b;--input-bg:#1e293b;--input-border:#334155;--tab-bg:#1e293b;--tab-inactive:#64748b;--header-bg:linear-gradient(135deg,#0f172a 0%,#1e293b 50%,#334155 100%);--thumb-bg:#8B5CF6;--badge-bg:#334155;}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+    body{margin:0;padding:0;background:var(--bg);font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--text);transition:background .2s,color .2s;}
+    input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:99px;background:#E5E7EB;outline:none;}
+    input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:50%;background:var(--thumb-color,var(--thumb-bg));cursor:pointer;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.2);}
+    input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--thumb-color,var(--thumb-bg));cursor:pointer;border:2px solid #fff;}
+    ::-webkit-scrollbar{width:0;height:0;}
+    select{-webkit-appearance:auto;}
+    #splash{position:fixed;inset:0;z-index:999999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg);color:var(--text);transition:opacity .2s;pointer-events:none;opacity:1}
+    #splash.hide{opacity:0}
+    #splash h1{font-size:20px;font-weight:700;margin:0 0 8px}
+    #splash p{font-size:12px;color:var(--text-sec);margin:0}
+  </style>
+</head>
+<body>
+<div id="splash"><h1>FinTrack</h1><p>Loading…</p></div>
+<div id="root"></div>
+<!--INLINE_APP-->
+</body>
+</html>

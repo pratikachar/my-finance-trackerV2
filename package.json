@@ -1,0 +1,14 @@
+{
+  "name": "fintrack",
+  "private": true,
+  "version": "7.0.0",
+  "description": "FinTrack — single-file personal finance tracker (build step precompiles JSX)",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch"
+  },
+  "devDependencies": {
+    "@babel/core": "^8.1.7",
+    "@babel/preset-react": "^8.1.5"
+  }
+}
