@@ -148,3 +148,16 @@ Dashboard · Tracker · Analytics · Budget · Goals · Loans · NW · Invest ·
 - Cloud sync / server backend
 - PDF export (use CSV/JSON + share instead)
 - Multi-currency
+
+## PWA install button fix (index.html, Dec 2026)
+- User converted app to PWA (manifest.json, service-worker.js, icons/, favicon.ico; renamed build to index.html).
+- **Bug found:** install <script> ran BEFORE the <button id="installBtn"> markup, so getElementById returned null -> addEventListener threw; button was also a bare unstyled element at the page bottom outside the app UI.
+- **Fix (index.html only):**
+  - Early head listener captures `beforeinstallprompt` (`preventDefault` + stores in `window.__ftInstallPrompt` + dispatches `ft:install-available`) so the event is never missed.
+  - Floating purple pill "Install app" button (bottom-right, safe-area aware, z-index 250) shown only when installable; hidden in standalone mode; hides on `appinstalled` or accepted prompt.
+  - Click uses `deferredPrompt.prompt()` / `userChoice`; falls back to a small instruction sheet on iOS/unsupported browsers (Share -> Add to Home Screen).
+  - Service worker registration kept, errors caught.
+  - Disabled the old runtime blob-manifest injection (`if(true)return;`) so only `manifest.json` is used (previously injected blob had stale start_url index7.html).
+- Verified: app loads with 0 console errors, all tabs fine; simulated install-available shows button; click opens sheet when no prompt; simulated prompt accepted -> prompt called + button hidden + prompt cleared.
+- Note: real `beforeinstallprompt` requires HTTPS (or localhost), valid manifest+SW, and app not already installed - it never fires on file://.
+- index.html is the compiled/generated build; if rebuilt via build.mjs and replaced, this install-button patch + manifest links must be re-applied (src/app.jsx not updated per user instruction to touch only index.html).
