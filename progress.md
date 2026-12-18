@@ -161,3 +161,16 @@ Dashboard · Tracker · Analytics · Budget · Goals · Loans · NW · Invest ·
 - Verified: app loads with 0 console errors, all tabs fine; simulated install-available shows button; click opens sheet when no prompt; simulated prompt accepted -> prompt called + button hidden + prompt cleared.
 - Note: real `beforeinstallprompt` requires HTTPS (or localhost), valid manifest+SW, and app not already installed - it never fires on file://.
 - index.html is the compiled/generated build; if rebuilt via build.mjs and replaced, this install-button patch + manifest links must be re-applied (src/app.jsx not updated per user instruction to touch only index.html).
+
+## PWA install button — round 2 (index.html, Dec 2026)
+- Symptom: button still not appearing and browser address-bar install icon gone (was there earlier).
+- Causes identified:
+  1. Button was gated on `beforeinstallprompt`, which Chrome does NOT fire (and hides the address-bar icon) when the PWA is already installed; Brave/Firefox also never fire it.
+  2. Service worker is cache-first with a fixed cache name, so an old cached index.html can keep being served after deploying the new one.
+  3. If deployed from the `netlify/` folder: that folder has NO manifest.json / service-worker.js / icons/ -> not installable -> no icon, no event.
+- Fixes in index.html:
+  - Button now ALWAYS shows (except in standalone/installed app mode) — immediately on iOS, after 500 ms otherwise even if beforeinstallprompt never fires. Clicking uses the native prompt when available, else opens the manual instructions sheet (text notes the app may already be installed).
+  - `canShow` guard so the 500 ms fallback timer can't re-show the button after an accepted install/appinstalled.
+  - SW registration is now versioned (`service-worker.js?v=<build>` with updateViaCache:none + reg.update()) so each deploy re-installs the worker and refreshes the cached index.html; one-time reload on controllerchange.
+- Verified in preview: button visible with no event; no console errors; simulated beforeinstallprompt -> native prompt called, accepted -> button hides and stays hidden; sheet opens with updated text.
+- To see it on the real device after deploying: clear the old SW once (DevTools > Application > Clear site data, or unregister SW / fresh browser), and confirm manifest.json + service-worker.js + icons/ return 200 on the site. If the PWA is already installed, Chrome intentionally hides the address-bar install icon and won't fire the prompt; the fallback button still appears in a browser tab.

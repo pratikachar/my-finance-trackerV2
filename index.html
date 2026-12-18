@@ -353,10 +353,21 @@ React.createElement("p",{style:{margin:10,fontSize:11,color:"var(--text-mut)",le
 const root=ReactDOM.createRoot(document.getElementById("root"));root.render(React.createElement(App,null));
 </script>
 <script>
-// Register the service worker (PWA installability + offline caching)
+// Register the service worker (PWA installability + offline caching).
+// ?v= changes with each build so the worker re-installs and refreshes the cached
+// index.html instead of a cache-first worker serving the old page forever.
+window.__ftBuild = "2026-12-18-2";
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
-    navigator.serviceWorker.register("./service-worker.js").catch(function () {});
+    navigator.serviceWorker.register("./service-worker.js?v=" + window.__ftBuild, { updateViaCache: "none" })
+      .then(function (reg) { reg.update().catch(function () {}); })
+      .catch(function () {});
+    var reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (reloaded) return; // reload once when a new worker takes over
+      reloaded = true;
+      window.location.reload();
+    });
   });
 }
 </script>
@@ -388,8 +399,9 @@ if ("serviceWorker" in navigator) {
   if (standalone) return; // already installed — nothing to do
 
   var getPrompt = function () { return window.__ftInstallPrompt || null; };
-  var show = function () { btn.classList.add("show"); };
-  var hide = function () { btn.classList.remove("show"); };
+  var canShow = true;
+  var show = function () { if (canShow) btn.classList.add("show"); };
+  var hide = function () { canShow = false; btn.classList.remove("show"); };
 
   // The <head> listener stores the event and fires this custom event.
   window.addEventListener("ft:install-available", show);
@@ -413,6 +425,11 @@ if ("serviceWorker" in navigator) {
   // Safari/iOS never fires beforeinstallprompt, so offer manual instructions there.
   if (iOS) show();
 
+  // Always show the button (except in installed/standalone mode handled above), even if
+  // beforeinstallprompt never fires — e.g. app already installed, Brave/Firefox, or slow
+  // browser heuristics. In that case clicking opens the manual instructions sheet instead.
+  setTimeout(show, 500);
+
   var sheet = null;
   function openSheet() {
     if (!sheet) {
@@ -424,7 +441,7 @@ if ("serviceWorker" in navigator) {
           '<p style="margin:0 0 14px;opacity:.75">' +
             (iOS
               ? 'Tap the <b>Share</b> button in Safari, then choose <b>Add to Home Screen</b>.'
-              : 'Open your browser menu and choose <b>Install app</b> (or <b>Add to Home screen</b>).') +
+              : 'Open your browser menu and choose <b>Install app</b> (or <b>Add to Home screen</b>). If you do not see that option, the app may already be installed — check your home screen or apps.') +
           '</p>' +
           '<button type="button" style="width:100%;padding:11px;border:0;border-radius:12px;background:#7C3AED;color:#fff;font-size:14px;font-weight:700;cursor:pointer">Got it</button>' +
         '</div>';
